@@ -25,8 +25,18 @@ function Resolve-Gh {
 
 $gh = Resolve-Gh
 
-& $gh auth status 2>$null | Out-Null
-if ($LASTEXITCODE -ne 0) {
+function Invoke-GhCheck([string[]]$GhArgs) {
+    $prev = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try {
+        & $gh @GhArgs 2>$null | Out-Null
+        return ($LASTEXITCODE -eq 0)
+    } finally {
+        $ErrorActionPreference = $prev
+    }
+}
+
+if (-not (Invoke-GhCheck @('auth', 'status'))) {
     Write-Host "Voce precisa autorizar o GitHub CLI uma unica vez (login via navegador)..." -ForegroundColor Yellow
     & $gh auth login -h github.com -p https -w
     if ($LASTEXITCODE -ne 0) { throw "Falha no login do GitHub CLI." }
@@ -62,8 +72,7 @@ try {
     }
 
     $apkPaths = $apks | ForEach-Object { $_.FullName }
-    & $gh release view $Tag 2>$null | Out-Null
-    if ($LASTEXITCODE -eq 0) {
+    if (Invoke-GhCheck @('release', 'view', $Tag)) {
         Write-Host "Release $Tag ja existe; atualizando anexos..." -ForegroundColor Cyan
         & $gh release upload $Tag @apkPaths --clobber
     } else {

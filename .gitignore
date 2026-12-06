@@ -1,0 +1,27 @@
+# Signing keys, passwords, and local SDK paths (NEVER commit)
+*.jks
+*.keystore
+keystore/
+keystore.properties
+local.properties
+**/keystore.properties
+**/local.properties
+
+# Device-specific backups & pulled proprietary APKs
+cleanyourtv/backup-*/
+hy320-apps-backup/
+*.apk
+releases/
+
+# Gradle / Kotlin / IDE / OS build artifacts
+.gradle/
+.kotlin/
+**/.gradle/
+**/.kotlin/
+**/build/
+captures/
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

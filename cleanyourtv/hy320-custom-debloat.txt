@@ -1,0 +1,35 @@
+# Custom HY320 (t950s_be311) debloat list based on cleanyourtv examples/hy320 + user preferences
+# Kept on purpose: Netflix, YouTube, Prime Video, AirScreen, Miracast, RetroArch, ES File Explorer,
+# LocalDrop, Libremote Receiver, Play Store/GMS, tcorrection (keystone), htcsettings, tvinput, updater.
+
+# Firmware accessibility hijacker (clobbers enabled_accessibility_services on Netflix launch)
+com.mbox.accessibility
+
+# Manufacturer stores & extra launchers
+com.master.apps
+com.master.tv.market
+com.overseas.store.appstore
+cm.aptoide.pt
+com.jm.jmlauncher
+com.fb
+
+# User-approved removals & unused preloaded bloat
+com.mxtech.videoplayer.ad
+com.android.chrome
+com.google.android.katniss
+com.google.android.tvrecommendations
+com.droidlogic.videoplayer
+com.droidlogic.imageplayer
+com.android.printspooler
+com.android.wallpaperbackup
+com.android.camera2
+com.android.hotspot2.osulogin
+com.android.soundpicker
+com.android.htmlviewer
+com.android.musicfx
+com.android.providers.calendar
+com.android.providers.contacts
+com.google.android.syncadapters.calendar
+com.google.android.syncadapters.contacts
+com.android.adservices.api
+com.android.ondevicepersonalization.services

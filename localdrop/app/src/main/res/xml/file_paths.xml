@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <external-files-path
+        name="received_external"
+        path="received/" />
+    <files-path
+        name="received_internal"
+        path="received/" />
+    <cache-path
+        name="shared_cache"
+        path="." />
+</paths>

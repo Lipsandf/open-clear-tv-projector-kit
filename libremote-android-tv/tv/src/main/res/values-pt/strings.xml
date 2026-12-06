@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Libremote Receiver</string>
+
+    <!-- Estado do receptor -->
+    <string name="ready_title">Pronto para receber</string>
+    <string name="ready_text">No celular, abra o Libremote e escolha Enviar arquivos, ou compartilhe arquivos para “Send to TV”. Apenas celulares pareados podem enviar, e os arquivos trafegam criptografados. Esta TV/projetor recebe enquanto esta tela estiver aberta.</string>
+    <string name="starting_title">Iniciando…</string>
+    <string name="busy_title">Não é possível receber agora</string>
+    <string name="busy_text">Outro aplicativo está usando a porta do receptor (6469). Feche-o e abra o Libremote Receiver novamente.</string>
+    <string name="storage_title">Permitir que o Libremote Receiver salve arquivos</string>
+    <string name="storage_text">Os arquivos vão para Download/Libremote, que exige permissão de armazenamento nesta versão do Android. Selecione Permitir e envie novamente.</string>
+    <string name="storage_allow">Permitir</string>
+    <string name="receiving_title">Recebendo de %1$s</string>
+    <string name="receiving_file">%1$s (%2$d de %3$d)</string>
+    <string name="receiving_progress">%1$s de %2$s</string>
+    <string name="a_phone">um celular</string>
+    <plurals name="received_from">
+        <item quantity="one">%1$d arquivo recebido de %2$s.</item>
+        <item quantity="other">%1$d arquivos recebidos de %2$s.</item>
+    </plurals>
+    <string name="receive_failed">A última transferência de %1$s falhou: %2$s</string>
+    <string name="address">Este aparelho: %1$s · %2$s</string>
+    <string name="address_none">Este aparelho não está conectado à rede.</string>
+    <string name="paired_new">%1$s agora pode enviar arquivos para este aparelho. Veja a lista em Ajustes.</string>
+
+    <!-- Pedido de pareamento de um celular ainda não autorizado -->
+    <string name="confirm_title">Permitir %1$s?</string>
+    <string name="confirm_title_again">Permitir %1$s novamente?</string>
+    <string name="confirm_title_unnamed">Permitir um novo celular?</string>
+    <string name="confirm_title_unnamed_again">Permitir este celular novamente?</string>
+    <string name="confirm_removed">Você removeu este celular antes.</string>
+    <string name="confirm_text">Ele deseja enviar arquivos, atualizar o Libremote Receiver e visualizar a lista de aplicativos instalados.</string>
+    <string name="confirm_code">Só permita se o Libremote no seu celular mostrar este código: %1$s</string>
+    <string name="confirm_no_code">Só permita se você acabou de enviar algo pelo Libremote do seu celular. Versões antigas não mostram código: após permitir, envie de novo se tiver expirado.</string>
+    <string name="allow">Permitir</string>
+    <string name="dont_allow">Não permitir</string>
+
+    <!-- Arquivos recebidos -->
+    <string name="received">Recebidos</string>
+    <string name="received_empty">Os arquivos recebidos aparecem aqui e são salvos na pasta Download/Libremote.</string>
+    <string name="received_hint">Selecione um arquivo para abrir (um APK abre o instalador). Segure OK para excluir.</string>
+    <string name="received_details">%1$s · %2$s</string>
+    <string name="open_none">Nenhum aplicativo na TV pode abrir %1$s.</string>
+    <string name="install_allow">Permita que o Libremote Receiver instale apps e volte: o instalador abrirá em seguida.</string>
+    <string name="delete_title">Excluir %1$s?</string>
+    <string name="delete">Excluir</string>
+    <string name="cancel">Cancelar</string>
+
+    <!-- Primeira execução -->
+    <string name="install_question_title">Abrir o instalador automaticamente quando chegar um app?</string>
+    <string name="install_question_text">Quando um celular pareado enviar um APK, o instalador abre sozinho. O Android sempre pede confirmação antes de instalar. Você pode mudar isso em Ajustes.</string>
+    <string name="yes">Sim</string>
+    <string name="not_now">Agora não</string>
+
+    <!-- Ajustes -->
+    <string name="settings">Ajustes</string>
+    <string name="settings_auto_install">Abrir instalador ao receber um app</string>
+    <string name="settings_auto_install_summary">O Android ainda pede confirmação antes de instalar.</string>
+    <string name="settings_phones">Celulares pareados</string>
+    <string name="settings_no_phones">Nenhum celular ainda. Na primeira conexão pelo Libremote do celular, você aprova por aqui.</string>
+    <string name="settings_phone_paired">Pareado %1$s</string>
+    <string name="settings_phone_unnamed">Um celular</string>
+    <string name="settings_remove_title">Remover %1$s?</string>
+    <string name="settings_remove_text">Ele não poderá mais enviar arquivos, atualizar o receptor ou ver a lista de apps. Se tentar novamente, esta tela pedirá permissão.\n\nEle ainda pode usar o controle remoto nativo se estiver pareado no sistema da TV (Android TV Remote Service).</string>
+    <string name="remove">Remover</string>
+
+    <!-- Sincronização e abertura de apps -->
+    <string name="sync_text">Compartilhando a lista de apps deste aparelho com o celular…</string>
+    <string name="launch_missing">%1$s não está instalado neste aparelho.</string>
+
+    <!-- Erros enviados de volta ao celular -->
+    <string name="no_space">Espaço insuficiente no aparelho: %1$s livre, %2$s necessário.</string>
+    <string name="cant_save">Não foi possível salvar %1$s.</string>
+    <string name="no_storage_permission">O Libremote Receiver ainda não tem permissão para salvar arquivos aqui. Permita na TV e envie novamente.</string>
+
+    <!-- Atualização enviada pelo celular pareado (SelfUpdate) -->
+    <string name="update_title">Atualizando o Libremote Receiver para %1$s</string>
+    <string name="update_text">O Libremote em %1$s enviou esta atualização. Confirme Instalar/Atualizar na janela seguinte.</string>
+    <string name="updated">Libremote Receiver atualizado para a versão %1$s.</string>
+    <string name="update_not_receiver">Este APK não é do Libremote Receiver.</string>
+    <string name="update_not_newer">Este aparelho já está com o Libremote Receiver %1$s.</string>
+    <string name="update_not_signed">Este APK não possui a mesma assinatura do Libremote Receiver instalado.</string>
+
+    <!-- Modo Controle Remoto AOSP (Projetores / TV Boxes sem Google TV nativo) -->
+    <string name="accessibility_service_description">Permite que o Libremote navegue, clique, use o mouse e digite em projetores e TV Boxes sem o serviço nativo do Google TV.</string>
+    <string name="enable_remote_accessibility">1. Ativar Controle Remoto (Acessibilidade)</string>
+    <string name="pair_prompt_title">Parear controle remoto</string>
+    <string name="pair_prompt_subtitle">Digite este código no Libremote em %1$s:</string>
+    <string name="remote_paired_toast">%1$s pareado como controle remoto.</string>
+    <string name="remote_service_channel">Serviço de controle remoto</string>
+    <string name="remote_service_notif_title">Controle remoto Libremote ativo</string>
+    <string name="remote_service_notif_text">Pronto para receber comandos do celular na rede Wi-Fi</string>
+    <string name="settings_remote_accessibility">Controle remoto (Acessibilidade)</string>
+    <string name="settings_remote_accessibility_on">Ativo — celular pode navegar, usar mouse e volume</string>
+    <string name="settings_remote_accessibility_off">Desativado — selecione para ativar na Acessibilidade</string>
+    <string name="settings_remote_phone_paired">Controle remoto · pareado %1$s</string>
+    <string name="settings_remove_remote_text">Este celular não poderá mais controlar este aparelho até ser pareado novamente.</string>
+    <string name="enable_remote_keyboard">2. Ativar Digitação pelo Celular (Teclado)</string>
+    <string name="ime_label">Teclado Libremote</string>
+    <string name="ime_bar_status">Libremote: digite usando o teclado do seu celular</string>
+    <string name="ime_bar_switch">Teclado da TV</string>
+    <string name="settings_remote_keyboard">Digitação pelo celular (Teclado)</string>
+    <string name="settings_remote_keyboard_on">Ativo — teclado do celular funciona em todos os apps</string>
+    <string name="settings_remote_keyboard_pick">Habilitado — selecione para definir como teclado padrão</string>
+    <string name="settings_remote_keyboard_off">Desativado — selecione para ativar o Teclado Libremote</string>
+
+    <!-- Auto-atualização pelo GitHub Releases -->
+    <string name="settings_check_updates">Verificar atualizações</string>
+    <string name="settings_check_updates_summary">Instalado %1$s · buscar nova versão no GitHub</string>
+    <string name="receiver_checking_update">Verificando atualizações no GitHub…</string>
+    <string name="receiver_up_to_date">Libremote Receiver %1$s já está na versão mais recente.</string>
+    <string name="receiver_update_check_failed">Falha ao verificar atualização: %1$s</string>
+    <string name="receiver_update_found_title">Libremote Receiver %1$s disponível</string>
+    <string name="receiver_update_size">Tamanho do download: %1$s</string>
+    <string name="receiver_update_install">Atualizar agora</string>
+    <string name="receiver_downloading_update">Baixando %1$s…</string>
+
+    <!-- Guia intuitivo para projetores e TV Boxes AOSP sem certificação -->
+    <string name="aosp_guide_title">Modo Projetor / TV AOSP (sem certificação Google)</string>
+    <string name="aosp_guide_step1_ok">1. Controle remoto (Acessibilidade): ✓ Ativo — D-pad, mouse e volume prontos.</string>
+    <string name="aosp_guide_step1_pending">1. Controle remoto (Acessibilidade): Pendente — toque abaixo e ative “Libremote Receiver”.</string>
+    <string name="aosp_guide_step2_ok">2. Teclado do celular: ✓ Ativo — digitação pelo celular funciona nos apps.</string>
+    <string name="aosp_guide_step2_pick">2. Teclado do celular: Quase pronto — toque abaixo e escolha “Teclado Libremote”.</string>
+    <string name="aosp_guide_step2_pending">2. Teclado do celular: Pendente — toque abaixo e ative “Teclado Libremote”.</string>
+    <string name="aosp_guide_step3_tip">Dica YouTube TV: se a busca não digitar, ative a Depuração USB/Rede (ADB) nas Opções do desenvolvedor.</string>
+</resources>

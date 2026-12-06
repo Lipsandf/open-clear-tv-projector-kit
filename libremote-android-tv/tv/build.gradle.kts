@@ -37,8 +37,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // MAJOR * 10000 + MINOR * 100 + PATCH, as in the phone app. Keep both literal for F-Droid.
-        versionCode = 10010
-        versionName = "1.0.10"
+        versionCode = 10011
+        versionName = "1.0.11"
         buildConfigField("String", "UPDATE_URL", "\"$updateUrl\"")
     }
 

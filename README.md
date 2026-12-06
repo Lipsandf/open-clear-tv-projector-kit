@@ -93,7 +93,7 @@ Se você só quer os aplicativos prontos para usar no dia a dia:
 
 1. Acesse a aba **[Releases](https://github.com/Lipsandf/open-tv-projector-kit/releases)** e baixe os APKs da versão mais recente:
    - **No celular:** instale `libremote-1.0.3.apk` (controle remoto) e `localdrop-1.4.apk` (enviar arquivos/APKs).
-   - **Na TV ou Projetor:** instale `localdrop-1.4.apk`, `libremote-receiver-1.0.10.apk` e (opcional, se quiser trocar a tela inicial) `cleanyourtv-hy320-launcher.apk`.
+   - **Na TV ou Projetor:** instale `localdrop-1.4.apk`, `libremote-receiver-1.0.11.apk` e (opcional, se quiser trocar a tela inicial) `cleanyourtv-hy320-launcher.apk`.
 2. **Como jogar os primeiros APKs para a TV/projetor sem pen drive?**
    - Se já tiver ADB conectado: `adb install localdrop-1.4.apk`
    - Depois que o **LocalDrop** estiver na TV, você nunca mais precisa de pen drive ou cabo: basta abrir o LocalDrop no celular e clicar em **Enviar App (APK)** para mandar qualquer novo aplicativo direto pelo Wi-Fi!

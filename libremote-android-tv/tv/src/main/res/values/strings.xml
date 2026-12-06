@@ -114,4 +114,13 @@
     <string name="receiver_update_size">Download size: %1$s</string>
     <string name="receiver_update_install">Update now</string>
     <string name="receiver_downloading_update">Downloading %1$s…</string>
+
+    <!-- Intuitive AOSP projector/box setup guide shown on uncertified devices -->
+    <string name="aosp_guide_title">Projector / AOSP TV mode (uncertified)</string>
+    <string name="aosp_guide_step1_ok">1. Remote control (Accessibility): Active — D-pad, mouse &amp; volume ready.</string>
+    <string name="aosp_guide_step1_pending">1. Remote control (Accessibility): Pending — tap below and turn on “Libremote Receiver”.</string>
+    <string name="aosp_guide_step2_ok">2. Phone typing (Keyboard): Active — typing from your phone works in apps.</string>
+    <string name="aosp_guide_step2_pick">2. Phone typing (Keyboard): Enabled — tap below and pick “Libremote Keyboard”.</string>
+    <string name="aosp_guide_step2_pending">2. Phone typing (Keyboard): Pending — tap below to turn on “Libremote Keyboard”.</string>
+    <string name="aosp_guide_step3_tip">Tip (YouTube TV): if search typing doesn\'t appear, turn on USB/Network Debugging (ADB) in Developer options.</string>
 </resources>

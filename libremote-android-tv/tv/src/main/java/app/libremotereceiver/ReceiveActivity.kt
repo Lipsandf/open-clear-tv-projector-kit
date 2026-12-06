@@ -46,6 +46,8 @@ class ReceiveActivity : Activity(), ReceiverHost.Listener {
     private lateinit var progress: ProgressBar
     private lateinit var progressText: TextView
     private lateinit var allow: TextView
+    private lateinit var aospGuideCard: View
+    private lateinit var aospGuideBody: TextView
     private lateinit var enableRemote: TextView
     private lateinit var enableKeyboard: TextView
     private lateinit var address: TextView
@@ -73,6 +75,8 @@ class ReceiveActivity : Activity(), ReceiverHost.Listener {
         progress = findViewById(R.id.progress)
         progressText = findViewById(R.id.progressText)
         allow = findViewById(R.id.allow)
+        aospGuideCard = findViewById(R.id.aospGuideCard)
+        aospGuideBody = findViewById(R.id.aospGuideBody)
         enableRemote = findViewById(R.id.enableRemote)
         enableKeyboard = findViewById(R.id.enableKeyboard)
         address = findViewById(R.id.address)
@@ -141,10 +145,31 @@ class ReceiveActivity : Activity(), ReceiverHost.Listener {
 
     private fun updateFallbackRemoteBanner() {
         val isAosp = !TvRemoteFallbackService.isNativeRemoteServicePresent(this)
-        val needsAccessibility = isAosp && !RemoteAccessibilityService.isEnabled(this)
-        val needsKeyboard = isAosp && !RemoteInputMethodService.isDefault(this)
-        enableRemote.visibility = if (needsAccessibility) View.VISIBLE else View.GONE
-        enableKeyboard.visibility = if (needsKeyboard) View.VISIBLE else View.GONE
+        if (!isAosp) {
+            aospGuideCard.visibility = View.GONE
+            enableRemote.visibility = View.GONE
+            enableKeyboard.visibility = View.GONE
+            return
+        }
+        val accessibilityOk = RemoteAccessibilityService.isEnabled(this)
+        val keyboardDefault = RemoteInputMethodService.isDefault(this)
+        val keyboardEnabled = RemoteInputMethodService.isEnabled(this)
+        aospGuideCard.visibility = View.VISIBLE
+        enableRemote.visibility = if (accessibilityOk) View.GONE else View.VISIBLE
+        enableKeyboard.visibility = if (keyboardDefault) View.GONE else View.VISIBLE
+
+        val step1 = getString(
+            if (accessibilityOk) R.string.aosp_guide_step1_ok else R.string.aosp_guide_step1_pending
+        )
+        val step2 = getString(
+            when {
+                keyboardDefault -> R.string.aosp_guide_step2_ok
+                keyboardEnabled -> R.string.aosp_guide_step2_pick
+                else -> R.string.aosp_guide_step2_pending
+            }
+        )
+        val step3 = getString(R.string.aosp_guide_step3_tip)
+        aospGuideBody.text = "$step1\n$step2\n$step3"
     }
 
     override fun onStop() {

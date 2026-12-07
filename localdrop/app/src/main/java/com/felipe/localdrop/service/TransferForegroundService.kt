@@ -17,12 +17,15 @@ import android.provider.Settings
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.felipe.localdrop.R
+import com.felipe.localdrop.dlna.DlnaRendererServer
+import com.felipe.localdrop.media.MediaPlaybackController
 import com.felipe.localdrop.model.ReceivedFile
 import com.felipe.localdrop.model.TransferProgress
 import com.felipe.localdrop.network.Protocol
 import com.felipe.localdrop.storage.ReceivedFilesRepository
 import com.felipe.localdrop.ui.IncomingPromptActivity
 import com.felipe.localdrop.ui.MainActivity
+import com.felipe.localdrop.ui.MediaPlayerActivity
 import com.felipe.localdrop.util.DeviceUtils
 import com.felipe.localdrop.util.FileOpenHelper
 import kotlinx.coroutines.CoroutineScope
@@ -53,6 +56,7 @@ class TransferForegroundService : Service() {
     private var udpSocket: DatagramSocket? = null
     private var nsdManager: NsdManager? = null
     private var registrationListener: NsdManager.RegistrationListener? = null
+    private var dlnaServer: DlnaRendererServer? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -67,6 +71,22 @@ class TransferForegroundService : Service() {
             DeviceUtils.setStandbyEnabled(this, false)
             stopSelfCleanly()
             return START_NOT_STICKY
+        }
+
+        if (intent?.action == ACTION_REFRESH_DLNA) {
+            syncDlnaState()
+            return START_STICKY
+        }
+
+        if (intent?.action == ACTION_REFRESH_CONFIG) {
+            if (running) {
+                registerNsdService()
+                dlnaServer?.stop()
+                dlnaServer = null
+                syncDlnaState()
+                notificationManager.notify(STANDBY_NOTIFICATION_ID, buildStandbyNotification())
+            }
+            return START_STICKY
         }
 
         val notification = buildStandbyNotification()
@@ -87,6 +107,7 @@ class TransferForegroundService : Service() {
             startUdpResponder()
             registerNsdService()
         }
+        syncDlnaState()
 
         return START_STICKY
     }
@@ -108,8 +129,21 @@ class TransferForegroundService : Service() {
         stopSelf()
     }
 
+    private fun syncDlnaState() {
+        if (DeviceUtils.isDlnaEnabled(this)) {
+            if (dlnaServer == null) {
+                dlnaServer = DlnaRendererServer(applicationContext).also { it.start() }
+            }
+        } else {
+            dlnaServer?.stop()
+            dlnaServer = null
+        }
+    }
+
     private fun stopServers() {
         unregisterNsdService()
+        dlnaServer?.stop()
+        dlnaServer = null
         try {
             serverSocket?.close()
         } catch (_: Exception) {
@@ -155,6 +189,7 @@ class TransferForegroundService : Service() {
         }
 
         var tempPartFile: java.io.File? = null
+        var socketHandedOff = false
         try {
             socket.soTimeout = 30000
             val dataIn = DataInputStream(BufferedInputStream(socket.getInputStream(), Protocol.BUFFER_SIZE))
@@ -171,7 +206,37 @@ class TransferForegroundService : Service() {
             dataIn.readFully(headerBytes)
             val header = JSONObject(String(headerBytes, Charsets.UTF_8))
 
+            val command = header.optString("command", Protocol.CMD_FILE)
             val senderName = header.optString("senderName").ifBlank { "Dispositivo" }
+
+            if (command == Protocol.CMD_PLAY_MEDIA) {
+                val mediaUrl = header.optString("mediaUrl").trim()
+                val title = header.optString("title").ifBlank { "Mídia de $senderName" }
+                val mediaMime = header.optString("mimeType", "video/*").ifBlank { "video/*" }
+                if (mediaUrl.isBlank()) {
+                    out.write("ERR:EMPTY_URL\n".toByteArray())
+                    out.flush()
+                    return
+                }
+                out.write("OK\n".toByteArray())
+                out.flush()
+                MediaPlaybackController.setPendingMedia(mediaUrl, title, mediaMime, senderName)
+                MediaPlayerActivity.launchMedia(this, mediaUrl, title, mediaMime, senderName)
+                return
+            }
+
+            if (command == Protocol.CMD_MIRROR_START) {
+                val w = header.optInt("width", 1280)
+                val h = header.optInt("height", 720)
+                out.write("OK\n".toByteArray())
+                out.flush()
+                socket.soTimeout = 0
+                socketHandedOff = true
+                MediaPlaybackController.setMirrorSession(socket, dataIn, w, h, senderName)
+                MediaPlayerActivity.launchMirror(this)
+                return
+            }
+
             val fileName = header.optString("fileName").ifBlank { "arquivo_${System.currentTimeMillis()}" }
             val fileSize = header.optLong("fileSize", -1L)
             val mimeType = header.optString("mimeType", "*/*")
@@ -258,9 +323,11 @@ class TransferForegroundService : Service() {
             tempPartFile?.delete()
             TransferEventBus.updateIncomingProgress(null)
         } finally {
-            try {
-                socket.close()
-            } catch (_: Exception) {
+            if (!socketHandedOff) {
+                try {
+                    socket.close()
+                } catch (_: Exception) {
+                }
             }
             try {
                 if (wakeLock?.isHeld == true) {
@@ -508,6 +575,8 @@ class TransferForegroundService : Service() {
 
         const val ACTION_START = "com.felipe.localdrop.action.START_STANDBY"
         const val ACTION_STOP = "com.felipe.localdrop.action.STOP_STANDBY"
+        const val ACTION_REFRESH_DLNA = "com.felipe.localdrop.action.REFRESH_DLNA"
+        const val ACTION_REFRESH_CONFIG = "com.felipe.localdrop.action.REFRESH_CONFIG"
         const val ACTION_PROMPT_RECEIVED_FILE = "com.felipe.localdrop.action.PROMPT_RECEIVED"
         const val ACTION_OPEN_RECEIVED_FILE = "com.felipe.localdrop.action.OPEN_RECEIVED"
 
@@ -519,6 +588,20 @@ class TransferForegroundService : Service() {
                 action = ACTION_START
             }
             ContextCompat.startForegroundService(context, intent)
+        }
+
+        fun refreshDlna(context: Context) {
+            val intent = Intent(context, TransferForegroundService::class.java).apply {
+                action = ACTION_REFRESH_DLNA
+            }
+            context.startService(intent)
+        }
+
+        fun refreshConfig(context: Context) {
+            val intent = Intent(context, TransferForegroundService::class.java).apply {
+                action = ACTION_REFRESH_CONFIG
+            }
+            context.startService(intent)
         }
 
         fun stop(context: Context) {

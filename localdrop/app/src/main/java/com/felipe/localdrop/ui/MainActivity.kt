@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.media.projection.MediaProjectionManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -40,13 +41,26 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+    private val mediaCastPickerLauncher =
+        registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                viewModel.castMediaUriToSelectedPeer(uri)
+            }
+        }
+
+    private val screenMirrorLauncher =
+        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            viewModel.onScreenMirrorPermissionResult(result.resultCode, result.data)
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         requestNotificationPermissionIfNeeded()
+        val isTv = DeviceUtils.isAndroidTv(this)
+        viewModel.initDefaultTab(isTv)
         handleIncomingIntent(intent)
 
-        val isTv = DeviceUtils.isAndroidTv(this)
         canInstallApksState = packageManager.canRequestPackageInstalls()
         canDrawOverlaysState = Settings.canDrawOverlays(this)
 
@@ -59,6 +73,15 @@ class MainActivity : ComponentActivity() {
                     canDrawOverlays = canDrawOverlaysState,
                     onPickFilesClick = {
                         filePickerLauncher.launch(arrayOf("*/*"))
+                    },
+                    onPickMediaToCastClick = {
+                        mediaCastPickerLauncher.launch(arrayOf("video/*", "audio/*", "image/*"))
+                    },
+                    onStartScreenMirrorClick = {
+                        if (viewModel.prepareScreenMirror()) {
+                            val mpm = getSystemService(MediaProjectionManager::class.java)
+                            screenMirrorLauncher.launch(mpm.createScreenCaptureIntent())
+                        }
                     },
                     onOpenInstallPermissionSettings = {
                         openUnknownAppSourcesSettings()
@@ -130,6 +153,13 @@ class MainActivity : ComponentActivity() {
                 }
                 if (uri != null) {
                     viewModel.queueSharedUris(listOf(uri))
+                } else {
+                    val sharedText = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
+                    val urlMatch = Regex("""https?://\S+""").find(sharedText)?.value
+                    if (urlMatch != null) {
+                        val title = intent.getStringExtra(Intent.EXTRA_SUBJECT).orEmpty().ifBlank { "Vídeo compartilhado" }
+                        viewModel.queueSharedUrl(urlMatch, title)
+                    }
                 }
             }
             Intent.ACTION_SEND_MULTIPLE -> {

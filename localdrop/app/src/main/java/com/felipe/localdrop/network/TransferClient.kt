@@ -58,6 +58,9 @@ class TransferClient(private val context: Context) {
                         fileSize = item.fileSize
                         mimeType = item.mimeType
                     }
+                    is TransferItemSource.MediaUrl -> {
+                        return@withContext playMedia(peer, item.url, item.title, item.mimeType)
+                    }
                 }
 
                 onProgress(
@@ -86,6 +89,9 @@ class TransferClient(private val context: Context) {
                             return@withContext SendResult.Failure("APK não encontrado: $fileName")
                         }
                         FileInputStream(file)
+                    }
+                    is TransferItemSource.MediaUrl -> {
+                        return@withContext SendResult.Failure("URL deve ser reproduzida via Transmitir.")
                     }
                 }
 
@@ -165,6 +171,49 @@ class TransferClient(private val context: Context) {
         } catch (e: Exception) {
             SendResult.Failure(
                 "Falha ao enviar para ${peer.name} (${peer.host}): ${e.message ?: "verifique se o app está aberto ou em espera no destino"}"
+            )
+        }
+    }
+
+    suspend fun playMedia(
+        peer: PeerDevice,
+        mediaUrl: String,
+        title: String,
+        mimeType: String
+    ): SendResult = withContext(Dispatchers.IO) {
+        val senderName = DeviceUtils.getDeviceName(context)
+        val senderId = DeviceUtils.getDeviceId(context)
+        try {
+            Socket().use { socket ->
+                socket.connect(InetSocketAddress(peer.host, peer.port), 8000)
+                socket.soTimeout = 10000
+                socket.tcpNoDelay = true
+
+                val dataOut = DataOutputStream(BufferedOutputStream(socket.getOutputStream(), 8192))
+                val sockIn = socket.getInputStream()
+
+                val header = JSONObject().apply {
+                    put("command", Protocol.CMD_PLAY_MEDIA)
+                    put("senderId", senderId)
+                    put("senderName", senderName)
+                    put("mediaUrl", mediaUrl)
+                    put("title", title)
+                    put("mimeType", mimeType)
+                }.toString().toByteArray(Charsets.UTF_8)
+
+                dataOut.writeInt(header.size)
+                dataOut.write(header)
+                dataOut.flush()
+
+                val ack = readLineAscii(sockIn)
+                if (!ack.startsWith("OK")) {
+                    return@withContext SendResult.Failure("Destino recusou reprodução: $ack")
+                }
+            }
+            SendResult.Success(1)
+        } catch (e: Exception) {
+            SendResult.Failure(
+                "Falha ao reproduzir em ${peer.name} (${peer.host}): ${e.message ?: "verifique se o LocalDrop está em espera no destino"}"
             )
         }
     }

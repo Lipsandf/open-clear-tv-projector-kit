@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -54,13 +55,17 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.felipe.localdrop.model.DeviceType
 import com.felipe.localdrop.BuildConfig
+import com.felipe.localdrop.model.FileCategory
 import com.felipe.localdrop.model.InstalledAppItem
 import com.felipe.localdrop.model.PeerDevice
 import com.felipe.localdrop.model.ReceivedFile
+import com.felipe.localdrop.model.TransferItemSource
 import com.felipe.localdrop.model.TransferProgress
 import com.felipe.localdrop.network.Protocol
 import com.felipe.localdrop.update.AvailableAppUpdate
@@ -77,11 +82,14 @@ fun LocalDropScreen(
     canInstallApks: Boolean,
     canDrawOverlays: Boolean,
     onPickFilesClick: () -> Unit,
+    onPickMediaToCastClick: () -> Unit,
+    onStartScreenMirrorClick: () -> Unit,
     onOpenInstallPermissionSettings: () -> Unit,
     onOpenOverlayPermissionSettings: () -> Unit,
     onOpenBatteryOptimizationSettings: () -> Unit
 ) {
     val selectedTab by viewModel.selectedTab.collectAsState()
+    val selectedCategory by viewModel.selectedCategory.collectAsState()
     val peers by viewModel.peers.collectAsState()
     val selectedPeerId by viewModel.selectedPeerId.collectAsState()
     val receivedFiles by viewModel.receivedFiles.collectAsState()
@@ -89,11 +97,14 @@ fun LocalDropScreen(
     val incomingProgress by viewModel.incomingProgress.collectAsState()
     val serviceRunning by viewModel.serviceRunning.collectAsState()
     val standbyEnabled by viewModel.standbyEnabled.collectAsState()
+    val dlnaEnabled by viewModel.dlnaEnabled.collectAsState()
     val autoStartBoot by viewModel.autoStartBoot.collectAsState()
     val overlayPopupEnabled by viewModel.overlayPopupEnabled.collectAsState()
     val deviceName by viewModel.deviceName.collectAsState()
     val localIps by viewModel.localIps.collectAsState()
     val pendingSharedItems by viewModel.pendingSharedItems.collectAsState()
+    val pendingMediaUrl by viewModel.pendingMediaUrl.collectAsState()
+    val mirroringPeerName by viewModel.mirroringPeerName.collectAsState()
     val promptReceivedFile by viewModel.promptReceivedFile.collectAsState()
     val statusMessage by viewModel.statusMessage.collectAsState()
     val installedApps by viewModel.installedApps.collectAsState()
@@ -106,6 +117,7 @@ fun LocalDropScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     var showAddIpDialog by remember { mutableStateOf(false) }
     var showAppPickerDialog by remember { mutableStateOf(false) }
+    var showCastUrlDialog by remember { mutableStateOf(false) }
     var filePendingDelete by remember { mutableStateOf<ReceivedFile?>(null) }
     var fileOptionsTarget by remember { mutableStateOf<ReceivedFile?>(null) }
 
@@ -206,12 +218,34 @@ fun LocalDropScreen(
 
             Box(modifier = Modifier.weight(1f)) {
                 when (selectedTab) {
+                    AppTab.HUB -> TvHubContent(
+                        deviceName = deviceName,
+                        localIp = localIps.firstOrNull() ?: "Sem Wi-Fi",
+                        standbyEnabled = standbyEnabled,
+                        standbyActive = serviceRunning,
+                        dlnaEnabled = dlnaEnabled,
+                        receivedFiles = receivedFiles,
+                        peersCount = peers.size,
+                        onOpenSend = { viewModel.selectTab(AppTab.SEND) },
+                        onOpenReceived = { viewModel.openCategory(FileCategory.ALL) },
+                        onOpenCategory = { cat -> viewModel.openCategory(cat) },
+                        onOpenSendApp = {
+                            viewModel.loadInstalledApps()
+                            showAppPickerDialog = true
+                        },
+                        onOpenSettings = { viewModel.selectTab(AppTab.SETTINGS) }
+                    )
+
                     AppTab.SEND -> SendTabContent(
                         isTv = isTv,
                         peers = peers,
                         selectedPeerId = selectedPeerId,
-                        pendingSharedCount = pendingSharedItems.size,
+                        pendingSharedItems = pendingSharedItems,
+                        pendingMediaUrl = pendingMediaUrl,
+                        mirroringPeerName = mirroringPeerName,
                         onClearPendingShared = { viewModel.clearPendingSharedItems() },
+                        onCastPendingShared = { viewModel.castPendingSharedToSelectedPeer() },
+                        onSendPendingShared = { viewModel.sendPendingSharedToSelectedPeer() },
                         onSelectPeer = { viewModel.selectPeer(it) },
                         onRemoveManualPeer = { viewModel.removeManualPeer(it) },
                         onRefresh = { viewModel.refreshDiscovery() },
@@ -220,12 +254,23 @@ fun LocalDropScreen(
                         onSendAppClick = {
                             viewModel.loadInstalledApps()
                             showAppPickerDialog = true
+                        },
+                        onCastMediaClick = { showCastUrlDialog = true },
+                        onScreenMirrorClick = {
+                            if (mirroringPeerName != null) {
+                                viewModel.stopScreenMirror()
+                            } else {
+                                onStartScreenMirrorClick()
+                            }
                         }
                     )
 
                     AppTab.RECEIVED -> ReceivedTabContent(
                         isTv = isTv,
                         files = receivedFiles,
+                        selectedCategory = selectedCategory,
+                        onSelectCategory = { viewModel.selectCategory(it) },
+                        onPlayMedia = { viewModel.playLocalFileInBuiltInPlayer(it) },
                         onOpenDirect = { viewModel.openReceivedFile(it, forceChooser = false) },
                         onMoreActions = { fileOptionsTarget = it },
                         onRequestDelete = { filePendingDelete = it }
@@ -236,6 +281,7 @@ fun LocalDropScreen(
                         deviceName = deviceName,
                         localIps = localIps,
                         standbyEnabled = standbyEnabled,
+                        dlnaEnabled = dlnaEnabled,
                         autoStartBoot = autoStartBoot,
                         overlayPopupEnabled = overlayPopupEnabled,
                         canInstallApks = canInstallApks,
@@ -245,6 +291,7 @@ fun LocalDropScreen(
                         updateDownloadProgress = updateDownloadProgress,
                         onSaveDeviceName = { viewModel.updateDeviceName(it) },
                         onToggleStandby = { viewModel.setStandbyEnabled(it) },
+                        onToggleDlna = { viewModel.setDlnaEnabled(it) },
                         onToggleAutoStartBoot = { viewModel.setAutoStartBoot(it) },
                         onToggleOverlayPopup = { viewModel.setOverlayPopupEnabled(it) },
                         onCheckUpdates = { viewModel.checkForUpdates(manual = true) },
@@ -271,6 +318,21 @@ fun LocalDropScreen(
                 viewModel.addManualPeer(ip, name)
                 showAddIpDialog = false
             }
+        )
+    }
+
+    if (showCastUrlDialog) {
+        CastUrlDialog(
+            targetName = peers.firstOrNull { it.id == selectedPeerId }?.name ?: peers.firstOrNull()?.name ?: "TV",
+            onPickLocalMedia = {
+                showCastUrlDialog = false
+                onPickMediaToCastClick()
+            },
+            onPlayUrl = { url, title ->
+                showCastUrlDialog = false
+                viewModel.castMediaUrlToSelectedPeer(url, title)
+            },
+            onDismiss = { showCastUrlDialog = false }
         )
     }
 
@@ -542,6 +604,15 @@ private fun TabSelectorRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        if (isTv) {
+            TabChipButton(
+                label = "Início",
+                selected = selectedTab == AppTab.HUB,
+                isTv = true,
+                modifier = Modifier.weight(0.85f),
+                onClick = { onSelectTab(AppTab.HUB) }
+            )
+        }
         TabChipButton(
             label = "Enviar ($peersCount)",
             selected = selectedTab == AppTab.SEND,
@@ -550,7 +621,7 @@ private fun TabSelectorRow(
             onClick = { onSelectTab(AppTab.SEND) }
         )
         TabChipButton(
-            label = "Recebidos ($receivedCount)",
+            label = "Histórico ($receivedCount)",
             selected = selectedTab == AppTab.RECEIVED,
             isTv = isTv,
             modifier = Modifier.weight(1f),
@@ -663,21 +734,245 @@ private fun TransferProgressCard(
 }
 
 @Composable
+private fun TvHubContent(
+    deviceName: String,
+    localIp: String,
+    standbyEnabled: Boolean,
+    standbyActive: Boolean,
+    dlnaEnabled: Boolean,
+    receivedFiles: List<ReceivedFile>,
+    peersCount: Int,
+    onOpenSend: () -> Unit,
+    onOpenReceived: () -> Unit,
+    onOpenCategory: (FileCategory) -> Unit,
+    onOpenSendApp: () -> Unit,
+    onOpenSettings: () -> Unit
+) {
+    val dlnaSubtitle = when {
+        !dlnaEnabled -> "Desativado nos ajustes"
+        !standbyEnabled -> "Ative 'Em espera' nos ajustes"
+        standbyActive -> "Pronto · $deviceName"
+        else -> "Iniciando · $localIp"
+    }
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.SpaceBetween
+    ) {
+        Spacer(modifier = Modifier.height(6.dp))
+
+        // Top hero cards: Enviar / Receber (bidirecional), DLNA / Cast, Enviar App
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f),
+            horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            HubHeroCard(
+                symbol = "⇅",
+                title = "Enviar / Receber",
+                subtitle = "$peersCount na rede · $localIp",
+                accent = Color(0xFF38BDF8),
+                modifier = Modifier.weight(1.25f),
+                onClick = onOpenSend
+            )
+            HubHeroCard(
+                symbol = "▶",
+                title = "DLNA / Cast",
+                subtitle = dlnaSubtitle,
+                accent = Color(0xFF34D399),
+                modifier = Modifier.weight(1f),
+                onClick = onOpenSettings
+            )
+            HubHeroCard(
+                symbol = "APK",
+                title = "Enviar App",
+                subtitle = "Apps instalados",
+                accent = Color(0xFFA78BFA),
+                modifier = Modifier.weight(1f),
+                onClick = onOpenSendApp
+            )
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        // Bottom 6 quick categories modeled after TV File Transfer
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FileCategory.entries.forEach { cat ->
+                val count = remember(receivedFiles, cat) {
+                    receivedFiles.count { matchesCategory(it, cat) }
+                }
+                HubCategoryTile(
+                    category = cat,
+                    count = count,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onOpenCategory(cat) }
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun HubHeroCard(
+    symbol: String,
+    title: String,
+    subtitle: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    Surface(
+        modifier = modifier
+            .height(148.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = if (focused) Color(0xFF1E293B) else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (focused) 2.5.dp else 1.dp,
+            color = if (focused) Color.White else accent.copy(alpha = 0.45f)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Surface(
+                color = accent.copy(alpha = 0.16f),
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.size(56.dp),
+                border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = symbol,
+                        fontSize = if (symbol.length > 2) 15.sp else 24.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = accent
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
+@Composable
+private fun HubCategoryTile(
+    category: FileCategory,
+    count: Int,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    var focused by remember { mutableStateOf(false) }
+    val (glyph, tint) = when (category) {
+        FileCategory.ALL -> "📁" to Color(0xFF38BDF8)
+        FileCategory.VIDEO -> "🎬" to Color(0xFFA855F7)
+        FileCategory.IMAGE -> "🖼" to Color(0xFF3B82F6)
+        FileCategory.AUDIO -> "🎵" to Color(0xFFF59E0B)
+        FileCategory.APK -> "🤖" to Color(0xFF22C55E)
+        FileCategory.DOCUMENT -> "📄" to Color(0xFFEF4444)
+    }
+    Surface(
+        modifier = modifier
+            .height(92.dp)
+            .onFocusChanged { focused = it.isFocused }
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(12.dp),
+        color = if (focused) Color(0xFF1E293B) else MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            width = if (focused) 2.dp else 1.dp,
+            color = if (focused) Color.White else MaterialTheme.colorScheme.outline
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Text(text = glyph, fontSize = 22.sp)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = category.label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = tint,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "$count",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
 private fun SendTabContent(
     isTv: Boolean,
     peers: List<PeerDevice>,
     selectedPeerId: String?,
-    pendingSharedCount: Int,
+    pendingSharedItems: List<TransferItemSource>,
+    pendingMediaUrl: TransferItemSource.MediaUrl?,
+    mirroringPeerName: String?,
     onClearPendingShared: () -> Unit,
+    onCastPendingShared: () -> Unit,
+    onSendPendingShared: () -> Unit,
     onSelectPeer: (PeerDevice) -> Unit,
     onRemoveManualPeer: (PeerDevice) -> Unit,
     onRefresh: () -> Unit,
     onAddIpClick: () -> Unit,
     onSendFilesClick: () -> Unit,
-    onSendAppClick: () -> Unit
+    onSendAppClick: () -> Unit,
+    onCastMediaClick: () -> Unit,
+    onScreenMirrorClick: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        if (pendingSharedCount > 0) {
+        if (pendingMediaUrl != null || pendingSharedItems.isNotEmpty()) {
+            val firstMediaLike = pendingSharedItems.firstOrNull()?.let { item ->
+                item is TransferItemSource.ContentUri && (
+                    item.mimeType.startsWith("video/") ||
+                        item.mimeType.startsWith("audio/") ||
+                        item.mimeType.startsWith("image/")
+                    )
+            } == true
+            val canCast = pendingMediaUrl != null || firstMediaLike
+            val labelText = when {
+                pendingMediaUrl != null -> "Link pronto: ${pendingMediaUrl.title}"
+                else -> "${pendingSharedItems.size} arquivo(s) prontos!"
+            }
+
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
                 shape = RoundedCornerShape(10.dp),
@@ -685,20 +980,51 @@ private fun SendTabContent(
                     .fillMaxWidth()
                     .padding(bottom = 8.dp)
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Text(
-                        text = "$pendingSharedCount arquivo(s) prontos! Selecione o dispositivo de destino.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.weight(1f)
-                    )
-                    FocusableActionChip(label = "Cancelar", isDanger = true, compact = isTv, onClick = onClearPendingShared)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = labelText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.weight(1f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        FocusableActionChip(label = "Cancelar", isDanger = true, compact = true, onClick = onClearPendingShared)
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (canCast) {
+                            FocusableButton(
+                                label = "▶ Reproduzir na TV",
+                                compact = true,
+                                modifier = Modifier.weight(1f),
+                                onClick = onCastPendingShared
+                            )
+                        }
+                        if (pendingSharedItems.isNotEmpty()) {
+                            FocusableButton(
+                                label = "Enviar arquivo",
+                                compact = true,
+                                containerColor = MaterialTheme.colorScheme.secondary,
+                                contentColor = MaterialTheme.colorScheme.onSecondary,
+                                modifier = Modifier.weight(1f),
+                                onClick = onSendPendingShared
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -782,6 +1108,30 @@ private fun SendTabContent(
                 modifier = Modifier.weight(1f),
                 onClick = onSendAppClick
             )
+        }
+        if (!isTv) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                FocusableButton(
+                    label = "▶ Transmitir Mídia / Link",
+                    compact = false,
+                    containerColor = Color(0xFF0F766E),
+                    contentColor = Color.White,
+                    modifier = Modifier.weight(1f),
+                    onClick = onCastMediaClick
+                )
+                FocusableButton(
+                    label = if (mirroringPeerName != null) "⏹ Parar Espelhamento" else "📺 Espelhar Tela",
+                    compact = false,
+                    containerColor = if (mirroringPeerName != null) MaterialTheme.colorScheme.error else Color(0xFF4338CA),
+                    contentColor = Color.White,
+                    modifier = Modifier.weight(1f),
+                    onClick = onScreenMirrorClick
+                )
+            }
         }
     }
 }
@@ -898,123 +1248,177 @@ private fun PeerDeviceCard(
 private fun ReceivedTabContent(
     isTv: Boolean,
     files: List<ReceivedFile>,
+    selectedCategory: FileCategory,
+    onSelectCategory: (FileCategory) -> Unit,
+    onPlayMedia: (ReceivedFile) -> Unit,
     onOpenDirect: (ReceivedFile) -> Unit,
     onMoreActions: (ReceivedFile) -> Unit,
     onRequestDelete: (ReceivedFile) -> Unit
 ) {
-    if (files.isEmpty()) {
-        Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = "Nenhum arquivo recebido ainda.\nOs arquivos e APKs recebidos aparecerão aqui.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        return
+    val filtered = remember(files, selectedCategory) {
+        files.filter { matchesCategory(it, selectedCategory) }
     }
 
-    val formatter = remember { SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()) }
+    Column(modifier = Modifier.fillMaxSize()) {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items(FileCategory.entries) { cat ->
+                val active = cat == selectedCategory
+                FocusableActionChip(
+                    label = cat.label,
+                    isPrimary = active,
+                    compact = true,
+                    onClick = { onSelectCategory(cat) }
+                )
+            }
+        }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(if (isTv) 6.dp else 8.dp)
-    ) {
-        items(files, key = { it.id }) { file ->
-            var mainFocused by remember { mutableStateOf(false) }
-            val badge = FileOpenHelper.fileTypeBadge(file.fileName, file.mimeType)
-            val actionLabel = FileOpenHelper.suggestedActionLabel(file.fileName, file.mimeType)
-            val dateText = formatter.format(Date(file.receivedAtMs))
+        Spacer(modifier = Modifier.height(if (isTv) 6.dp else 8.dp))
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
+        if (filtered.isEmpty()) {
+            Box(
+                modifier = Modifier.fillMaxSize(),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(if (isTv) 6.dp else 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                Text(
+                    text = if (files.isEmpty()) {
+                        "Nenhum arquivo recebido ainda.\nOs arquivos e APKs recebidos aparecerão aqui."
+                    } else {
+                        "Nenhum arquivo na categoria ${selectedCategory.label}."
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+            return
+        }
+
+        val formatter = remember { SimpleDateFormat("dd/MM HH:mm", Locale.getDefault()) }
+
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(if (isTv) 6.dp else 8.dp)
+        ) {
+            items(filtered, key = { it.id }) { file ->
+                var mainFocused by remember { mutableStateOf(false) }
+                val badge = FileOpenHelper.fileTypeBadge(file.fileName, file.mimeType)
+                val actionLabel = FileOpenHelper.suggestedActionLabel(file.fileName, file.mimeType)
+                val isMediaPlayable = badge == "VID" || badge == "AUD" || badge == "IMG"
+                val dateText = formatter.format(Date(file.receivedAtMs))
+
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {
-                    // Focusable sibling #1: Tap/Enter to open with suggested app
-                    Surface(
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .onFocusChanged { mainFocused = it.isFocused }
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { onOpenDirect(file) },
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (mainFocused) Color(0xFF1E293B) else Color.Transparent,
-                        border = if (mainFocused) BorderStroke(2.dp, Color.White) else null
+                            .fillMaxWidth()
+                            .padding(if (isTv) 6.dp else 8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(if (isTv) 6.dp else 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Surface(
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { mainFocused = it.isFocused }
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable {
+                                    if (isTv && isMediaPlayable) onPlayMedia(file) else onOpenDirect(file)
+                                },
+                            shape = RoundedCornerShape(10.dp),
+                            color = if (mainFocused) Color(0xFF1E293B) else Color.Transparent,
+                            border = if (mainFocused) BorderStroke(2.dp, Color.White) else null
                         ) {
-                            Surface(
-                                color = badgeColor(badge),
-                                shape = RoundedCornerShape(8.dp),
-                                modifier = Modifier.size(if (isTv) 34.dp else 42.dp)
+                            Row(
+                                modifier = Modifier.padding(if (isTv) 6.dp else 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                Surface(
+                                    color = badgeColor(badge),
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.size(if (isTv) 34.dp else 42.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = badge,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color.White
+                                        )
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = badge,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.White
+                                        text = file.fileName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "${DeviceUtils.formatBytes(file.fileSize)} • De ${file.senderName} • $dateText",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = if (isTv && isMediaPlayable) "▶ Reproduzir aqui" else actionLabel,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.primary
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = file.fileName,
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${DeviceUtils.formatBytes(file.fileSize)} • De ${file.senderName} • $dateText",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = actionLabel,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
                         }
+
+                        if (isMediaPlayable && !isTv) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                            FocusableActionChip(
+                                label = "▶ Tocar",
+                                isPrimary = true,
+                                compact = isTv,
+                                onClick = { onPlayMedia(file) }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(6.dp))
+
+                        FocusableActionChip(
+                            label = "Abrir com",
+                            compact = isTv,
+                            onClick = { onMoreActions(file) }
+                        )
+
+                        Spacer(modifier = Modifier.width(6.dp))
+
+                        FocusableActionChip(
+                            label = "Apagar",
+                            isDanger = true,
+                            compact = isTv,
+                            onClick = { onRequestDelete(file) }
+                        )
                     }
-
-                    Spacer(modifier = Modifier.width(6.dp))
-
-                    // Focusable sibling #2: Open with...
-                    FocusableActionChip(
-                        label = "Abrir com",
-                        compact = isTv,
-                        onClick = { onMoreActions(file) }
-                    )
-
-                    Spacer(modifier = Modifier.width(6.dp))
-
-                    // Focusable sibling #3: Delete directly
-                    FocusableActionChip(
-                        label = "Apagar",
-                        isDanger = true,
-                        compact = isTv,
-                        onClick = { onRequestDelete(file) }
-                    )
                 }
             }
         }
+    }
+}
+
+private fun matchesCategory(file: ReceivedFile, cat: FileCategory): Boolean {
+    if (cat == FileCategory.ALL) return true
+    val badge = FileOpenHelper.fileTypeBadge(file.fileName, file.mimeType)
+    return when (cat) {
+        FileCategory.ALL -> true
+        FileCategory.VIDEO -> badge == "VID"
+        FileCategory.IMAGE -> badge == "IMG"
+        FileCategory.AUDIO -> badge == "AUD"
+        FileCategory.APK -> badge == "APK"
+        FileCategory.DOCUMENT -> badge != "VID" && badge != "IMG" && badge != "AUD" && badge != "APK"
     }
 }
 
@@ -1024,6 +1428,7 @@ private fun SettingsTabContent(
     deviceName: String,
     localIps: List<String>,
     standbyEnabled: Boolean,
+    dlnaEnabled: Boolean,
     autoStartBoot: Boolean,
     overlayPopupEnabled: Boolean,
     canInstallApks: Boolean,
@@ -1033,6 +1438,7 @@ private fun SettingsTabContent(
     updateDownloadProgress: Float?,
     onSaveDeviceName: (String) -> Unit,
     onToggleStandby: (Boolean) -> Unit,
+    onToggleDlna: (Boolean) -> Unit,
     onToggleAutoStartBoot: (Boolean) -> Unit,
     onToggleOverlayPopup: (Boolean) -> Unit,
     onCheckUpdates: () -> Unit,
@@ -1169,6 +1575,27 @@ private fun SettingsTabContent(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            Text("Receptor DLNA / WebCast em segundo plano", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = "Anuncia 'LocalDrop ($deviceName)' via DLNA para apps como Web Video Caster, VLC e BubbleUPnP sem consumir CPU parado.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = dlnaEnabled,
+                            onCheckedChange = onToggleDlna,
+                            modifier = if (isTv) Modifier.scale(0.85f) else Modifier
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(if (isTv) 8.dp else 12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text("Iniciar ao ligar o aparelho", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                             Text(
                                 text = "Recomendado na Android TV para receber APKs sem precisar abrir o app.",
@@ -1180,6 +1607,27 @@ private fun SettingsTabContent(
                         Switch(
                             checked = autoStartBoot,
                             onCheckedChange = onToggleAutoStartBoot,
+                            modifier = if (isTv) Modifier.scale(0.85f) else Modifier
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(if (isTv) 8.dp else 12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Receptor DLNA / WebCast em segundo plano", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                text = "Anuncia 'LocalDrop ($deviceName)' via DLNA para apps como Web Video Caster, VLC e BubbleUPnP sem consumir CPU parado.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Switch(
+                            checked = dlnaEnabled,
+                            onCheckedChange = onToggleDlna,
                             modifier = if (isTv) Modifier.scale(0.85f) else Modifier
                         )
                     }
@@ -1557,6 +2005,62 @@ private fun InstalledAppsPickerDialog(
         },
         confirmButton = {
             FocusableActionChip(label = "Fechar", compact = true, onClick = onDismiss)
+        }
+    )
+}
+
+@Composable
+private fun CastUrlDialog(
+    targetName: String,
+    onPickLocalMedia: () -> Unit,
+    onPlayUrl: (String, String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var urlInput by remember { mutableStateOf("") }
+    var titleInput by remember { mutableStateOf("") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Transmitir para $targetName") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FocusableButton(
+                    label = "Escolher vídeo / foto do celular",
+                    compact = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = onPickLocalMedia
+                )
+                Text(
+                    text = "Ou cole um link direto (.mp4 / .m3u8):",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = urlInput,
+                    onValueChange = { urlInput = it },
+                    label = { Text("URL do vídeo / stream") },
+                    placeholder = { Text("https://.../video.mp4") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = titleInput,
+                    onValueChange = { titleInput = it },
+                    label = { Text("Título (opcional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            FocusableButton(
+                label = "▶ Reproduzir",
+                compact = true,
+                onClick = { onPlayUrl(urlInput, titleInput) }
+            )
+        },
+        dismissButton = {
+            FocusableActionChip(label = "Cancelar", compact = true, onClick = onDismiss)
         }
     )
 }

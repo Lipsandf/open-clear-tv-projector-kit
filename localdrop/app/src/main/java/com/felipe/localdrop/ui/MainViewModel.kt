@@ -1,20 +1,25 @@
 package com.felipe.localdrop.ui
 
+import android.app.Activity
 import android.app.Application
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.felipe.localdrop.model.FileCategory
 import com.felipe.localdrop.model.InstalledAppItem
 import com.felipe.localdrop.model.PeerDevice
 import com.felipe.localdrop.model.ReceivedFile
 import com.felipe.localdrop.model.TransferItemSource
 import com.felipe.localdrop.model.TransferProgress
 import com.felipe.localdrop.network.DiscoveryManager
+import com.felipe.localdrop.network.LocalMediaHttpServer
 import com.felipe.localdrop.network.SendResult
 import com.felipe.localdrop.network.TransferClient
+import com.felipe.localdrop.service.ScreenMirrorService
 import com.felipe.localdrop.service.TransferEventBus
 import com.felipe.localdrop.service.TransferForegroundService
 import com.felipe.localdrop.storage.ReceivedFilesRepository
@@ -34,6 +39,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 
 enum class AppTab {
+    HUB,
     SEND,
     RECEIVED,
     SETTINGS
@@ -50,9 +56,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val isScanning: StateFlow<Boolean> = discoveryManager.isScanning
     val serviceRunning: StateFlow<Boolean> = TransferEventBus.serviceRunning
     val incomingProgress: StateFlow<TransferProgress?> = TransferEventBus.incomingProgress
+    val mirroringPeerName: StateFlow<String?> = ScreenMirrorService.mirroringPeerName
 
     private val _selectedTab = MutableStateFlow(AppTab.SEND)
     val selectedTab: StateFlow<AppTab> = _selectedTab.asStateFlow()
+
+    private val _selectedCategory = MutableStateFlow(FileCategory.ALL)
+    val selectedCategory: StateFlow<FileCategory> = _selectedCategory.asStateFlow()
+
+    private var defaultTabInitialized = false
 
     private val _selectedPeerId = MutableStateFlow<String?>(null)
     val selectedPeerId: StateFlow<String?> = _selectedPeerId.asStateFlow()
@@ -72,6 +84,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _pendingSharedItems = MutableStateFlow<List<TransferItemSource>>(emptyList())
     val pendingSharedItems: StateFlow<List<TransferItemSource>> = _pendingSharedItems.asStateFlow()
 
+    private val _pendingMediaUrl = MutableStateFlow<TransferItemSource.MediaUrl?>(null)
+    val pendingMediaUrl: StateFlow<TransferItemSource.MediaUrl?> = _pendingMediaUrl.asStateFlow()
+
     private val _promptReceivedFile = MutableStateFlow<ReceivedFile?>(null)
     val promptReceivedFile: StateFlow<ReceivedFile?> = _promptReceivedFile.asStateFlow()
 
@@ -83,6 +98,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _standbyEnabled = MutableStateFlow(DeviceUtils.isStandbyEnabled(ctx))
     val standbyEnabled: StateFlow<Boolean> = _standbyEnabled.asStateFlow()
+
+    private val _dlnaEnabled = MutableStateFlow(DeviceUtils.isDlnaEnabled(ctx))
+    val dlnaEnabled: StateFlow<Boolean> = _dlnaEnabled.asStateFlow()
+
+    private var pendingMirrorPeer: PeerDevice? = null
 
     private val _autoStartBoot = MutableStateFlow(DeviceUtils.isAutoStartOnBoot(ctx))
     val autoStartBoot: StateFlow<Boolean> = _autoStartBoot.asStateFlow()
@@ -141,11 +161,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         super.onCleared()
     }
 
+    fun initDefaultTab(isTv: Boolean) {
+        if (!defaultTabInitialized) {
+            defaultTabInitialized = true
+            _selectedTab.value = if (isTv) AppTab.HUB else AppTab.SEND
+        }
+    }
+
     fun selectTab(tab: AppTab) {
         _selectedTab.value = tab
         if (tab == AppTab.RECEIVED) {
             refreshReceivedFiles()
         }
+    }
+
+    fun openCategory(category: FileCategory) {
+        _selectedCategory.value = category
+        _selectedTab.value = AppTab.RECEIVED
+        refreshReceivedFiles()
+    }
+
+    fun selectCategory(category: FileCategory) {
+        _selectedCategory.value = category
     }
 
     fun onUiStarted() {
@@ -239,14 +276,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         DeviceUtils.setOverlayPopupEnabled(ctx, enabled)
     }
 
+    fun setDlnaEnabled(enabled: Boolean) {
+        _dlnaEnabled.value = enabled
+        DeviceUtils.setDlnaEnabled(ctx, enabled)
+        if (_standbyEnabled.value) {
+            TransferForegroundService.refreshDlna(ctx)
+        }
+        showStatus(
+            if (enabled) "Receptor DLNA / WebCast ativado em segundo plano."
+            else "Receptor DLNA desativado."
+        )
+    }
+
     fun updateDeviceName(newName: String) {
         val cleaned = newName.trim()
         if (cleaned.isBlank()) return
         DeviceUtils.setDeviceName(ctx, cleaned)
         _deviceName.value = DeviceUtils.getDeviceName(ctx)
         if (_standbyEnabled.value) {
-            TransferForegroundService.stop(ctx)
-            ensureServiceRunning()
+            TransferForegroundService.refreshConfig(ctx)
         }
         showStatus("Nome atualizado para ${_deviceName.value}")
     }
@@ -258,6 +306,12 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectPeer(peer: PeerDevice) {
         _selectedPeerId.value = peer.id
+        val pendingUrl = _pendingMediaUrl.value
+        if (pendingUrl != null) {
+            _pendingMediaUrl.value = null
+            playUrlOnPeer(peer, pendingUrl.url, pendingUrl.title, pendingUrl.mimeType)
+            return
+        }
         if (_pendingSharedItems.value.isNotEmpty()) {
             val items = _pendingSharedItems.value
             _pendingSharedItems.value = emptyList()
@@ -286,14 +340,146 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch(Dispatchers.IO) {
             val items = uris.mapNotNull { resolveUriItem(it) }
             if (items.isNotEmpty()) {
+                _pendingMediaUrl.value = null
                 _pendingSharedItems.value = items
                 _selectedTab.value = AppTab.SEND
             }
         }
     }
 
+    fun queueSharedUrl(url: String, title: String) {
+        _pendingSharedItems.value = emptyList()
+        _pendingMediaUrl.value = TransferItemSource.MediaUrl(url = url, title = title, mimeType = "video/*")
+        _selectedTab.value = AppTab.SEND
+    }
+
     fun clearPendingSharedItems() {
         _pendingSharedItems.value = emptyList()
+        _pendingMediaUrl.value = null
+    }
+
+    fun castPendingSharedToSelectedPeer() {
+        val peer = getSelectedPeer()
+        if (peer == null) {
+            showStatus("Selecione ou adicione a TV de destino primeiro.")
+            return
+        }
+        val mediaUrl = _pendingMediaUrl.value
+        if (mediaUrl != null) {
+            _pendingMediaUrl.value = null
+            playUrlOnPeer(peer, mediaUrl.url, mediaUrl.title, mediaUrl.mimeType)
+            return
+        }
+        val first = _pendingSharedItems.value.firstOrNull()
+        if (first is TransferItemSource.ContentUri) {
+            _pendingSharedItems.value = emptyList()
+            castContentItemToPeer(peer, first)
+        }
+    }
+
+    fun sendPendingSharedToSelectedPeer() {
+        val peer = getSelectedPeer()
+        if (peer == null) {
+            showStatus("Selecione ou adicione o dispositivo de destino primeiro.")
+            return
+        }
+        val items = _pendingSharedItems.value
+        if (items.isNotEmpty()) {
+            _pendingSharedItems.value = emptyList()
+            sendItemsToPeer(peer, items)
+        }
+    }
+
+    fun castMediaUriToSelectedPeer(uri: Uri) {
+        val peer = getSelectedPeer()
+        if (peer == null) {
+            showStatus("Selecione ou adicione a TV de destino primeiro.")
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val item = resolveUriItem(uri)
+            if (item == null) {
+                showStatus("Não foi possível ler o arquivo de mídia.")
+                return@launch
+            }
+            castContentItemToPeer(peer, item)
+        }
+    }
+
+    fun castMediaUrlToSelectedPeer(url: String, title: String = "Vídeo Web") {
+        val clean = url.trim()
+        if (clean.isBlank()) return
+        val peer = getSelectedPeer()
+        if (peer == null) {
+            showStatus("Selecione ou adicione a TV de destino primeiro.")
+            return
+        }
+        playUrlOnPeer(peer, clean, title.ifBlank { "Vídeo Web" }, "video/*")
+    }
+
+    private fun castContentItemToPeer(peer: PeerDevice, item: TransferItemSource.ContentUri) {
+        val myIp = DeviceUtils.getLocalIpAddresses().firstOrNull()
+        if (myIp.isNullOrBlank()) {
+            showStatus("Sem IP Wi-Fi local para transmitir mídia.")
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val streamUrl = LocalMediaHttpServer.hostContentUri(
+                context = ctx,
+                uri = Uri.parse(item.uriString),
+                mimeType = item.mimeType,
+                sizeBytes = item.fileSize,
+                myIp = myIp
+            )
+            playUrlOnPeer(peer, streamUrl, item.fileName, item.mimeType)
+        }
+    }
+
+    private fun playUrlOnPeer(peer: PeerDevice, url: String, title: String, mimeType: String) {
+        viewModelScope.launch {
+            showStatus("Iniciando reprodução em ${peer.name}...")
+            val res = transferClient.playMedia(peer, url, title, mimeType)
+            when (res) {
+                is SendResult.Success -> showStatus("Reproduzindo em ${peer.name}!")
+                is SendResult.Failure -> showStatus(res.errorMessage)
+            }
+        }
+    }
+
+    fun prepareScreenMirror(): Boolean {
+        val peer = getSelectedPeer()
+        if (peer == null) {
+            showStatus("Selecione a TV/projetor de destino primeiro.")
+            return false
+        }
+        pendingMirrorPeer = peer
+        return true
+    }
+
+    fun onScreenMirrorPermissionResult(resultCode: Int, data: Intent?) {
+        val peer = pendingMirrorPeer ?: getSelectedPeer()
+        pendingMirrorPeer = null
+        if (peer == null || resultCode != Activity.RESULT_OK || data == null) {
+            showStatus("Permissão de espelhamento cancelada.")
+            return
+        }
+        ScreenMirrorService.start(ctx, peer, resultCode, data)
+        showStatus("Espelhando tela para ${peer.name}...")
+    }
+
+    fun stopScreenMirror() {
+        ScreenMirrorService.stop(ctx)
+        showStatus("Espelhamento encerrado.")
+    }
+
+    fun playLocalFileInBuiltInPlayer(file: ReceivedFile) {
+        MediaPlayerActivity.launchMedia(
+            context = ctx,
+            url = Uri.fromFile(File(file.filePath)).toString(),
+            title = file.fileName,
+            mimeType = file.mimeType,
+            senderName = file.senderName
+        )
     }
 
     fun sendSelectedUris(uris: List<Uri>) {

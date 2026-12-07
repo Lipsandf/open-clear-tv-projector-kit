@@ -19,6 +19,7 @@ object DeviceUtils {
     private const val KEY_STANDBY_ENABLED = "standby_enabled"
     private const val KEY_AUTO_START_BOOT = "auto_start_boot"
     private const val KEY_OVERLAY_POPUP_ENABLED = "overlay_popup_enabled"
+    private const val KEY_DLNA_ENABLED = "dlna_enabled"
     private const val KEY_MANUAL_PEERS = "manual_peers_json"
 
     fun getDeviceId(context: Context): String {
@@ -99,6 +100,18 @@ object DeviceUtils {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putBoolean(KEY_OVERLAY_POPUP_ENABLED, enabled)
+            .apply()
+    }
+
+    fun isDlnaEnabled(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        return prefs.getBoolean(KEY_DLNA_ENABLED, true)
+    }
+
+    fun setDlnaEnabled(context: Context, enabled: Boolean) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean(KEY_DLNA_ENABLED, enabled)
             .apply()
     }
 

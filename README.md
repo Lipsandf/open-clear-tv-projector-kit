@@ -20,18 +20,18 @@ Um kit **100% open source** para transformar **projetores AOSP / TV Boxes antigo
       <sub>Tela inicial limpa, leve, sem banners de anúncios e focada apenas nos seus apps e entradas HDMI/Miracast.</sub>
     </td>
     <td align="center" width="50%">
-      <img src="docs/images/localdrop-tv.png" alt="LocalDrop na TV enviando e recebendo arquivos pelo Wi-Fi" />
+      <img src="docs/images/localdrop-tv.png" alt="LocalDrop Hub na TV com Enviar/Receber, DLNA/Cast e categorias" />
       <br />
-      <b>2. LocalDrop (Envio de Arquivos & APKs)</b><br />
-      <sub>Descubra celulares, TVs e projetores na mesma rede Wi-Fi e envie filmes, fotos ou APKs em segundos com um clique.</sub>
+      <b>2. LocalDrop TV Hub (Arquivos, APKs &amp; DLNA/Cast)</b><br />
+      <sub>Tela inicial pensada para controle remoto com Enviar/Receber, Enviar App, DLNA/Cast em espera e categorias (Vídeos, Imagens, Música, APK e Documentos).</sub>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/images/localdrop-ajustes.png" alt="Ajustes do LocalDrop com atualização automática pelo GitHub" />
+      <img src="docs/images/localdrop-ajustes.png" alt="Ajustes do LocalDrop com DLNA/WebCast e atualização automática pelo GitHub" />
       <br />
-      <b>3. LocalDrop (Auto-Update & Modo Espera)</b><br />
-      <sub>Fica em espera no fundo, inicia ao ligar a TV e verifica atualizações direto nas Releases do GitHub.</sub>
+      <b>3. LocalDrop (DLNA, Espelhamento &amp; Auto-Update)</b><br />
+      <sub>Receptor DLNA/UPnP em espera com consumo mínimo (~0% CPU parado), inicia ao ligar a TV e atualiza direto pelas Releases do GitHub.</sub>
     </td>
     <td align="center" width="50%">
       <img src="docs/images/libremote-receiver-settings.png" alt="Libremote Receiver com controle por Acessibilidade e atualização automática" />
@@ -56,7 +56,7 @@ Um kit **100% open source** para transformar **projetores AOSP / TV Boxes antigo
 
 | Componente | Pasta | Para que serve |
 | :--- | :--- | :--- |
-| **LocalDrop** | [`localdrop/`](localdrop/) | App rápido para enviar e receber **arquivos e APKs pelo Wi-Fi** entre Celular, Android TV e Projetor. Tem navegação por controle remoto (D-pad), modo espera em segundo plano e janela flutuante ao receber arquivos. |
+| **LocalDrop** | [`localdrop/`](localdrop/) | Envio de **arquivos e APKs pelo Wi-Fi**, novo **TV Hub por categorias** (`Histórico`), **receptor DLNA/UPnP** em espera (compatível com Web Video Caster / VLC / BubbleUPnP), streaming HTTP local ao compartilhar vídeos/links (`Media3 ExoPlayer`) e espelhamento de tela H.264. |
 | **Libremote (Celular + Receiver)** | [`libremote-android-tv/`](libremote-android-tv/) | Controle remoto via Wi-Fi com **D-pad, trackpad de mouse, teclado do celular no YouTube TV/Cobalt e controle de volume**. Em TVs certificadas (Mi Stick / Google TV) preserva o serviço nativo do Google; em projetores AOSP antigos (HY320), usa o Receiver com Acessibilidade + fallback ADB + OSD circular de volume Droidlogic. |
 | **CleanYourTV (Launcher & Debloat)** | [`cleanyourtv/`](cleanyourtv/) | Launcher leve estilo Google TV limpa (com suporte aos intents `HOME` e `HOME.JM` de projetores chineses), scripts seguros para desativar apps chineses inúteis e restauração rápida se precisar. |
 | **Scripts de Automação** | [`scripts/`](scripts/) | [`replicar-projetor.ps1`](scripts/replicar-projetor.ps1) (configuração via ADB), [`restaurar-dispositivo.ps1`](scripts/restaurar-dispositivo.ps1) (desfazer a partir do backup) e [`build-releases.ps1`](scripts/build-releases.ps1) / [`publish-release.ps1`](scripts/publish-release.ps1). |
@@ -94,10 +94,10 @@ Antes de aplicar qualquer mudança, a IA analisa se o aparelho é um **projetor/
 Se você só quer os aplicativos prontos para usar no dia a dia:
 
 1. Acesse a aba **[Releases](https://github.com/Lipsandf/open-clear-tv-projector-kit/releases)** e baixe os APKs da versão mais recente:
-   - **No celular:** instale `libremote-1.0.4.apk` (controle remoto) e `localdrop-1.5.apk` (enviar arquivos/APKs).
-   - **Na TV ou Projetor:** instale `localdrop-1.5.apk`, `libremote-receiver-1.0.12.apk` e (opcional, se quiser trocar a tela inicial) `cleanyourtv-hy320-launcher.apk`.
+   - **No celular:** instale `libremote-1.0.4.apk` (controle remoto) e `localdrop-1.6.apk` (enviar arquivos/APKs, streaming e espelhamento).
+   - **Na TV ou Projetor:** instale `localdrop-1.6.apk`, `libremote-receiver-1.0.12.apk` e (opcional, se quiser trocar a tela inicial) `cleanyourtv-hy320-launcher.apk`.
 2. **Como jogar os primeiros APKs para a TV/projetor sem pen drive?**
-   - Se já tiver ADB conectado: `adb install localdrop-1.5.apk`
+   - Se já tiver ADB conectado: `adb install localdrop-1.6.apk`
    - Depois que o **LocalDrop** estiver na TV, você nunca mais precisa de pen drive ou cabo: basta abrir o LocalDrop no celular e clicar em **Enviar App (APK)** para mandar qualquer novo aplicativo direto pelo Wi-Fi!
 
 ---

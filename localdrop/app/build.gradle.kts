@@ -31,8 +31,8 @@ android {
         applicationId = "com.felipe.localdrop"
         minSdk = 26
         targetSdk = 35
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
         buildConfigField(
             "String",
             "UPDATE_URL",
@@ -98,4 +98,8 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview:1.10.4")
     implementation("androidx.compose.foundation:foundation:1.10.4")
     implementation("androidx.compose.material3:material3:1.4.0")
+
+    implementation("androidx.media3:media3-exoplayer:1.5.1")
+    implementation("androidx.media3:media3-exoplayer-hls:1.5.1")
+    implementation("androidx.media3:media3-ui:1.5.1")
 }

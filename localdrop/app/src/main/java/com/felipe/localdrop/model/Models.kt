@@ -79,4 +79,20 @@ sealed class TransferItemSource {
         val fileSize: Long,
         val mimeType: String = "application/vnd.android.package-archive"
     ) : TransferItemSource()
+
+    data class MediaUrl(
+        val url: String,
+        val title: String,
+        val mimeType: String = "*/*"
+    ) : TransferItemSource()
 }
+
+enum class FileCategory(val label: String) {
+    ALL("Meus arquivos"),
+    VIDEO("Vídeos"),
+    IMAGE("Imagens"),
+    AUDIO("Música"),
+    APK("APK"),
+    DOCUMENT("Documentos")
+}
+

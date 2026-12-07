@@ -31,12 +31,12 @@ android {
         applicationId = "com.felipe.localdrop"
         minSdk = 26
         targetSdk = 35
-        versionCode = 5
-        versionName = "1.4"
+        versionCode = 6
+        versionName = "1.5"
         buildConfigField(
             "String",
             "UPDATE_URL",
-            "\"https://api.github.com/repos/Lipsandf/open-tv-projector-kit/releases/latest\""
+            "\"https://api.github.com/repos/Lipsandf/open-clear-tv-projector-kit/releases/latest\""
         )
     }
 

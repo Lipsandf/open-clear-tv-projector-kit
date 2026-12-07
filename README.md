@@ -1,9 +1,9 @@
-# Open TV & Projector Kit 📺📱
+# Open Clear TV & Projector Kit 📺📱
 
 Um kit **100% open source** para transformar **projetores AOSP / TV Boxes antigos** (como HY320 / `t950s_be311`) e **Android TVs / Google TVs certificadas** (como Xiaomi Mi Stick / Mi TV) em aparelhos rápidos, limpos, sem propagandas, controlados pelo celular, com envio instantâneo de arquivos/APKs pelo Wi-Fi e **atualização automática direto pelo GitHub Releases**.
 
 > [!TIP]
-> **Novo por aqui?** Você pode configurar tudo automaticamente usando uma **Inteligência Artificial** (Antigravity, Claude Code, Codex, Cursor, etc.) — ela analisa sua TV/projetor primeiro e **pergunta passo a passo o que você quer instalar, manter ou remover** — ou simplesmente baixar os APKs prontos na aba [Releases](https://github.com/Lipsandf/open-tv-projector-kit/releases).
+> **Novo por aqui?** Você pode configurar tudo automaticamente usando uma **Inteligência Artificial** (Antigravity, Claude Code, Codex, Cursor, etc.) — ela analisa sua TV/projetor primeiro e **pergunta passo a passo o que você quer instalar, manter ou remover** — ou simplesmente baixar os APKs prontos na aba [Releases](https://github.com/Lipsandf/open-clear-tv-projector-kit/releases).
 
 ---
 
@@ -91,11 +91,11 @@ Antes de aplicar qualquer mudança, a IA analisa se o aparelho é um **projetor/
 
 Se você só quer os aplicativos prontos para usar no dia a dia:
 
-1. Acesse a aba **[Releases](https://github.com/Lipsandf/open-tv-projector-kit/releases)** e baixe os APKs da versão mais recente:
-   - **No celular:** instale `libremote-1.0.3.apk` (controle remoto) e `localdrop-1.4.apk` (enviar arquivos/APKs).
-   - **Na TV ou Projetor:** instale `localdrop-1.4.apk`, `libremote-receiver-1.0.11.apk` e (opcional, se quiser trocar a tela inicial) `cleanyourtv-hy320-launcher.apk`.
+1. Acesse a aba **[Releases](https://github.com/Lipsandf/open-clear-tv-projector-kit/releases)** e baixe os APKs da versão mais recente:
+   - **No celular:** instale `libremote-1.0.4.apk` (controle remoto) e `localdrop-1.5.apk` (enviar arquivos/APKs).
+   - **Na TV ou Projetor:** instale `localdrop-1.5.apk`, `libremote-receiver-1.0.12.apk` e (opcional, se quiser trocar a tela inicial) `cleanyourtv-hy320-launcher.apk`.
 2. **Como jogar os primeiros APKs para a TV/projetor sem pen drive?**
-   - Se já tiver ADB conectado: `adb install localdrop-1.4.apk`
+   - Se já tiver ADB conectado: `adb install localdrop-1.5.apk`
    - Depois que o **LocalDrop** estiver na TV, você nunca mais precisa de pen drive ou cabo: basta abrir o LocalDrop no celular e clicar em **Enviar App (APK)** para mandar qualquer novo aplicativo direto pelo Wi-Fi!
 
 ---

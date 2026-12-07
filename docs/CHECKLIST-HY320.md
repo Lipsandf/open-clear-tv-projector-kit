@@ -6,9 +6,9 @@ Este checklist documenta a configuração completa aplicada aos projetores HY320
 
 ## 1. APKs gerados pelo projeto (`releases/`, via `scripts/build-releases.ps1`)
 - `cleanyourtv-hy320-launcher.apk` (`com.gathin.tvhome`, launcher leve com dock customizado + suporte a `HOME.JM`)
-- `libremote-1.0.3.apk` (`app.libremotetvservice`, controle celular + modo mouse + teclado ADB + auto-updater GitHub)
-- `libremote-receiver-1.0.11.apk` (`app.libremotereceiver`, receptor TV/AOSP + Acessibilidade + IME + volume circular + auto-updater GitHub)
-- `localdrop-1.4.apk` (`com.felipe.localdrop`, envio de arquivos/APKs + auto-updater GitHub)
+- `libremote-1.0.4.apk` (`app.libremotetvservice`, controle celular + modo mouse + teclado ADB + auto-updater GitHub)
+- `libremote-receiver-1.0.12.apk` (`app.libremotereceiver`, receptor TV/AOSP + Acessibilidade + IME + volume circular + auto-updater GitHub)
+- `localdrop-1.5.apk` (`com.felipe.localdrop`, envio de arquivos/APKs + auto-updater GitHub)
 
 ## 2. Replicação rápida via script
 Para aplicar toda a configuração padrão HY320 em um projetor novo (substituindo IP e nome):

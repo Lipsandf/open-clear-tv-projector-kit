@@ -24,7 +24,7 @@ val hasReleaseKey = releaseKey.values.all { !it.isNullOrBlank() }
 if (!hasReleaseKey) logger.lifecycle("Libremote: no release key configured; release builds are signed with the debug key.")
 
 /** Libremote's GitHub repository: its releases (updates) and its issues (Settings › Report a problem). */
-val repository = "Lipsandf/open-tv-projector-kit"
+val repository = "Lipsandf/open-clear-tv-projector-kit"
 /** Where the standard build looks for updates; -Plibremote.updateUrl=… points a test build (or a fork) elsewhere. */
 val updateUrl: String = providers.gradleProperty("libremote.updateUrl")
     .getOrElse("https://api.github.com/repos/$repository/releases/latest")
@@ -45,8 +45,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // MAJOR * 10000 + MINOR * 100 + PATCH, so 1.2.3 is 10203. Keep both literal for F-Droid.
-        versionCode = 10003
-        versionName = "1.0.3"
+        versionCode = 10004
+        versionName = "1.0.4"
         buildConfigField("String", "ISSUES_URL", "\"https://github.com/$repository/issues/new\"")
         // Plain HTTP stays off, except in a test build pointed at an http:// update server (-Plibremote.updateUrl).
         manifestPlaceholders["cleartext"] = "false"

@@ -1,7 +1,7 @@
 param(
     [Parameter(Mandatory = $true)]
     [string]$Tag,
-    [string]$Title = "Open TV & Projector Kit $Tag",
+    [string]$Title = "Open Clear TV & Projector Kit $Tag",
     [string]$Notes = "",
     [switch]$SkipBuild
 )

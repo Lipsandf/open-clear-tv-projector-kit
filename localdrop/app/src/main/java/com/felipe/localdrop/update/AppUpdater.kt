@@ -31,7 +31,7 @@ sealed interface UpdateCheckResult {
 }
 
 /**
- * Checks GitHub Releases (`Lipsandf/open-tv-projector-kit`) for `localdrop-<version>.apk`,
+ * Checks GitHub Releases (`Lipsandf/open-clear-tv-projector-kit`) for `localdrop-<version>.apk`,
  * verifies SHA-256 digest (when supplied) and signing certificate parity, and prepares it for install.
  */
 object AppUpdater {

@@ -1063,7 +1063,7 @@ private fun SettingsTabContent(
                             updateDownloadProgress != null -> "Baixando atualização (${(updateDownloadProgress * 100).toInt()}%)..."
                             availableUpdate != null -> "Versão atual: v${BuildConfig.VERSION_NAME} · Nova versão v${availableUpdate.version} disponível"
                             isCheckingUpdate -> "Versão atual: v${BuildConfig.VERSION_NAME} · Verificando..."
-                            else -> "Versão atual: v${BuildConfig.VERSION_NAME} · Repositório open-tv-projector-kit"
+                            else -> "Versão atual: v${BuildConfig.VERSION_NAME} · Repositório open-clear-tv-projector-kit"
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (availableUpdate != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant

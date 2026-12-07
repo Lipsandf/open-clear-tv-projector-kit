@@ -21,7 +21,7 @@ val releaseKey: Map<String, String?> = run {
 }
 val hasReleaseKey = releaseKey.values.all { !it.isNullOrBlank() }
 
-val repository = "Lipsandf/open-tv-projector-kit"
+val repository = "Lipsandf/open-clear-tv-projector-kit"
 val updateUrl: String = providers.gradleProperty("libremote.updateUrl")
     .getOrElse("https://api.github.com/repos/$repository/releases/latest")
 
@@ -37,8 +37,8 @@ android {
         minSdk = 26
         targetSdk = 36
         // MAJOR * 10000 + MINOR * 100 + PATCH, as in the phone app. Keep both literal for F-Droid.
-        versionCode = 10011
-        versionName = "1.0.11"
+        versionCode = 10012
+        versionName = "1.0.12"
         buildConfigField("String", "UPDATE_URL", "\"$updateUrl\"")
     }
 

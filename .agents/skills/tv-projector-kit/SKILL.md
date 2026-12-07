@@ -52,13 +52,15 @@ Present what was detected on the device, then ask the user's preferences (using 
    - On HY320 / AOSP devices with `/system/app/NetFocus` (`com.mbox.accessibility`): strongly recommend disabling `com.mbox.accessibility`, because it overwrites `enabled_accessibility_services` whenever Netflix opens and breaks remote accessibility controls.
    - Ask whether to apply `0.5x` animation scales (`window`, `transition`, `animator`) and `cached_apps_freezer = enabled`.
 
-## Phase 3: Mandatory Pre-Change Backup
+## Phase 3: Mandatory Pre-Change Backup (and Rollback Path)
 
 Before installing, disabling, or editing any system setting, save a complete backup under `cleanyourtv/backup-<device_id>/`:
 - `packages.txt` (`pm list packages -f`)
 - `packages-disabled.txt` (`pm list packages -d`)
 - `getprop.txt` (`getprop`)
 - `settings.txt` (`settings list global; settings list system; settings list secure`)
+
+If the user ever wants to undo changes later, use `scripts/restaurar-dispositivo.ps1 -TvHost <IP>` (which restores disabled packages, launcher, DNS, and animation scales from `cleanyourtv/backup-<device_id>/`, or `cleanyourtv/restore-hy320.ps1` for HY320 defaults).
 
 ## Phase 4: Execute Selected Steps
 
@@ -76,6 +78,9 @@ Always verify live on the device after applying changes:
 2. On AOSP devices: `dumpsys accessibility` shows `RemoteAccessibilityService` in **both** `Bound services` and `Enabled services`, with `Crashed services:{}`; `default_input_method` is `app.libremotereceiver/.RemoteInputMethodService` (or user's chosen keyboard); if Netflix is installed, confirm `com.mbox.accessibility` is disabled.
 3. Confirm `device_name`, `window_animation_scale`, `cached_apps_freezer`, and `private_dns_mode` match exactly what the user chose.
 4. Return the device cleanly to its Home screen (`input keyevent 3`).
+5. **Security check — Wireless ADB (`5555`):** Ask the user whether to **disable Wireless ADB now** or keep it enabled:
+   - Explain that leaving ADB over TCP (`5555`) active lets any device on the same Wi-Fi control the TV/projector.
+   - Note the tradeoff on AOSP devices (`HY320`): `Libremote`'s built-in ADB keyboard fallback for YouTube TV / Cobalt uses ADB over Wi-Fi; if the user wants that or future quick tweaks on a trusted home network, they may keep it on, otherwise turn it off (`settings put global adb_wifi_enabled 0; setprop service.adb.tcp.port -1`, or toggle Debugging off in Developer Options).
 
 ## Phase 6: Building & Releasing Updates for Auto-Updater
 
@@ -88,4 +93,4 @@ Whenever code is fixed or updated:
    ```powershell
    .\scripts\build-releases.ps1
    ```
-3. Publish a GitHub Release on the configured repository attaching the APK files from `./releases/` with their exact names (`libremote-X.Y.Z.apk`, `libremote-receiver-X.Y.Z.apk`, `localdrop-X.Y.apk`) so all 3 apps pick up the update automatically.
+3. **Ask for explicit confirmation first** before committing/pushing or publishing a public GitHub Release (since releases are public and immediately picked up by installed apps). Once confirmed, publish with `.\scripts\publish-release.ps1 -Tag vX.Y.Z` attaching the APKs from `./releases/` (`libremote-X.Y.Z.apk`, `libremote-receiver-X.Y.Z.apk`, `localdrop-X.Y.apk`, `cleanyourtv-hy320-launcher.apk`).

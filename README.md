@@ -1,5 +1,7 @@
 # Open Clear TV & Projector Kit 📺📱
 
+> 🌐 **[English Summary](README.en.md)** · **[Baixar APKs (Releases)](https://github.com/Lipsandf/open-clear-tv-projector-kit/releases)**
+
 Um kit **100% open source** para transformar **projetores AOSP / TV Boxes antigos** (como HY320 / `t950s_be311`) e **Android TVs / Google TVs certificadas** (como Xiaomi Mi Stick / Mi TV) em aparelhos rápidos, limpos, sem propagandas, controlados pelo celular, com envio instantâneo de arquivos/APKs pelo Wi-Fi e **atualização automática direto pelo GitHub Releases**.
 
 > [!TIP]
@@ -57,7 +59,7 @@ Um kit **100% open source** para transformar **projetores AOSP / TV Boxes antigo
 | **LocalDrop** | [`localdrop/`](localdrop/) | App rápido para enviar e receber **arquivos e APKs pelo Wi-Fi** entre Celular, Android TV e Projetor. Tem navegação por controle remoto (D-pad), modo espera em segundo plano e janela flutuante ao receber arquivos. |
 | **Libremote (Celular + Receiver)** | [`libremote-android-tv/`](libremote-android-tv/) | Controle remoto via Wi-Fi com **D-pad, trackpad de mouse, teclado do celular no YouTube TV/Cobalt e controle de volume**. Em TVs certificadas (Mi Stick / Google TV) preserva o serviço nativo do Google; em projetores AOSP antigos (HY320), usa o Receiver com Acessibilidade + fallback ADB + OSD circular de volume Droidlogic. |
 | **CleanYourTV (Launcher & Debloat)** | [`cleanyourtv/`](cleanyourtv/) | Launcher leve estilo Google TV limpa (com suporte aos intents `HOME` e `HOME.JM` de projetores chineses), scripts seguros para desativar apps chineses inúteis e restauração rápida se precisar. |
-| **Scripts de Automação** | [`scripts/`](scripts/) | [`replicar-projetor.ps1`](scripts/replicar-projetor.ps1) (configuração via ADB no Windows) e [`build-releases.ps1`](scripts/build-releases.ps1) (gera os 4 APKs assinados de uma vez). |
+| **Scripts de Automação** | [`scripts/`](scripts/) | [`replicar-projetor.ps1`](scripts/replicar-projetor.ps1) (configuração via ADB), [`restaurar-dispositivo.ps1`](scripts/restaurar-dispositivo.ps1) (desfazer a partir do backup) e [`build-releases.ps1`](scripts/build-releases.ps1) / [`publish-release.ps1`](scripts/publish-release.ps1). |
 | **Guia Técnico HY320** | [`docs/`](docs/) | Documentação passo a passo de ajustes testados no projetor HY320 (`docs/CHECKLIST-HY320.md`). |
 | **Skill Interativa para IA** | [`.agents/skills/tv-projector-kit/`](.agents/skills/tv-projector-kit/) | Manual interativo para qualquer agente de IA conduzir a instalação perguntando suas preferências antes de alterar a TV ou o projetor. |
 
@@ -126,11 +128,46 @@ Requisitos: **JDK 17+** e **Android SDK** (`compileSdk` 35/36).
 
 ---
 
+## Aparelhos testados e compatibilidade
+
+| Aparelho | Tipo / Sistema | O que foi testado e funciona | Observações |
+| :--- | :--- | :--- | :--- |
+| **Projetor HY320** (`t950s_be311`) | AOSP (sem certificação Google TV) | `CleanYourTV` (`HOME`/`HOME.JM`), `LocalDrop`, `Libremote Receiver` (Acessibilidade D-pad + trackpad + teclado + volume OSD circular Droidlogic), YouTube TV via ADB | Requer desativar `com.mbox.accessibility` (NetFocus) se usar Netflix + Acessibilidade; Google Cast oficial não funciona por falta de chaves certificadas |
+| **Xiaomi Mi Stick** (`MiTV-AFMU1`) | Android TV / Google TV certificada | `LocalDrop` (envio/recebimento Wi-Fi) + `Libremote Receiver` (recebimento criptografado) + controle nativo do Google TV preservado | `TvRemoteFallbackService` fica inativo automaticamente para não interferir no controle nativo do Google |
+| **Samsung Galaxy S26 Ultra** (`SM_S948B`) | Celular Android | `Libremote` (D-pad, mouse, teclado normal + fallback ADB para YouTube TV) e `LocalDrop` (envio de arquivos/APKs + auto-update) | — |
+
+---
+
+## Como desfazer tudo (Restauração via backup) 🔄
+
+O fluxo da skill e do `replicar-projetor.ps1` sempre salva antes um snapshot em `cleanyourtv/backup-<IP>/` (`packages-disabled.txt`, `settings.txt`, `getprop.txt`). Para reverter os pacotes desativados, voltar o launcher original e restaurar DNS/animações:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\restaurar-dispositivo.ps1 -TvHost 10.10.0.XX
+```
+
+- Adicione `-DisableWifiAdb` se quiser desligar a porta ADB Wi-Fi (`5555`) ao final (recomendado em redes compartilhadas caso não precise de digitação ADB no YouTube TV).
+
+---
+
+## Transparência, Permissões e Google Play Protect 🛡️
+
+Por funcionarem fora da Play Store (e em projetores sem serviços do Google), algumas permissões sensíveis do Android precisam ser concedidas e podem gerar avisos do Play Protect:
+
+| App | Permissão | Por que é necessária |
+| :--- | :--- | :--- |
+| **Libremote Receiver** | `Acessibilidade` (`RemoteAccessibilityService`) | Permite simular D-pad, Voltar e cliques em projetores AOSP que não possuem o serviço de controle do Google TV. |
+| **Libremote Receiver & LocalDrop** | `Sobrepor outros apps` (`SYSTEM_ALERT_WINDOW`) | Exibe avisos rápidos de arquivo recebido por cima de filmes/launchers e mantém o serviço de espera confiável na TV. |
+| **Libremote Receiver & LocalDrop** | `Instalar apps desconhecidos` | Só abre o instalador oficial do Android quando você envia um APK ou baixa uma atualização confirmada por você no GitHub Releases. |
+
+Todo o código-fonte dos aplicativos está 100% aberto neste repositório e as atualizações oficiais verificam assinatura do certificado + hash SHA-256 antes de abrir o instalador.
+
+---
+
 ## Créditos e Licenças (Projetos Base)
 
-Este repositório reúne integrações, correções e aplicativos próprios apoiados em excelentes projetos open source:
+Este repositório combina componentes com licenças distintas e compatíveis:
 
-- **Libremote** (`libremote-android-tv/`): Baseado em [`sonalder-darlene/libremote-android-tv`](https://github.com/sonalder-darlene/libremote-android-tv) — licença em [`libremote-android-tv/LICENSE`](libremote-android-tv/LICENSE). Estendido com servidor de fallback para projetores AOSP, cursor de mouse estilo trackpad, controle proporcional de volume + OSD circular Droidlogic no HY320, fallback de digitação via ADB para YouTube TV/Cobalt e atualização via GitHub Releases no monorepo.
-- **CleanYourTV** (`cleanyourtv/`): Baseado em [`Gathin23/cleanyourtv`](https://github.com/Gathin23/cleanyourtv) — licença em [`cleanyourtv/LICENSE`](cleanyourtv/LICENSE). Customizado com suporte ao intent `HOME.JM` de projetores HY320, perfis seguros de debloat/restore e mitigação do conflito de Acessibilidade (`com.mbox.accessibility`).
-- **LocalDrop** (`localdrop/`): Aplicativo em Jetpack Compose criado neste projeto para transferência local de arquivos/APKs com foco completo para controle remoto D-pad de TV e auto-atualização via GitHub Releases.
-- Demais arquivos do kit: Licença MIT em [`LICENSE`](LICENSE).
+- **Libremote** (`libremote-android-tv/`, incluindo `libremote-*.apk` e `libremote-receiver-*.apk`): Baseado em [`sonalder-darlene/libremote-android-tv`](https://github.com/sonalder-darlene/libremote-android-tv) — licenciado sob **GNU GPLv3** (veja [`libremote-android-tv/LICENSE`](libremote-android-tv/LICENSE)). A distribuição dos APKs nas Releases segue a GPLv3 porque o código-fonte completo acompanha este repositório.
+- **CleanYourTV** (`cleanyourtv/`, incluindo `cleanyourtv-hy320-launcher.apk`): Baseado em [`Gathin23/cleanyourtv`](https://github.com/Gathin23/cleanyourtv) — licenciado sob **MIT** ([`cleanyourtv/LICENSE`](cleanyourtv/LICENSE)), com fonte Outfit sob SIL OFL 1.1.
+- **LocalDrop, scripts, documentação e skill** (`localdrop/`, `scripts/`, `docs/`, `.agents/skills/`): Licenciados sob **MIT** ([`LICENSE`](LICENSE)).
